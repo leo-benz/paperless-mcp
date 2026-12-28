@@ -6,7 +6,7 @@
 
 **Website:** <https://orellbuehler.github.io/paperless-mcp/> · [Install with npx or cargo](#install) · [Why Rust](#why-rust)
 
-Connect AI agents to [Paperless-ngx](https://docs.paperless-ngx.com/). This [Model Context Protocol](https://modelcontextprotocol.io/) server exposes the Paperless-ngx REST API as 135 tools, so assistants like Claude can search, upload, tag, and organize your documents — with optional semantic search over your whole archive using local vector embeddings.
+Connect AI agents to [Paperless-ngx](https://docs.paperless-ngx.com/). This [Model Context Protocol](https://modelcontextprotocol.io/) server exposes the Paperless-ngx REST API as 136 tools, so assistants like Claude can search, upload, tag, and organize your documents — with optional semantic search over your whole archive using local vector embeddings.
 
 Works with any MCP client: Claude Code, Claude Desktop, [Ontheia](https://ontheia.ai), or your own agent.
 
@@ -240,7 +240,7 @@ These call endpoints that only exist on Paperless-ngx 3.0 and later. On older se
 | ----------------- | ------------------------------------------------------------------------------------------------------------- |
 | Document versions | `upload_document_version`, `set_document_version_label`, `delete_document_version`, `get_document_root`       |
 | Document editing  | `rotate_documents`, `merge_documents`, `edit_pdf_document`, `remove_document_password`, `reprocess_documents` |
-| AI                | `get_document_ai_suggestions`                                                                                 |
+| AI                | `get_document_ai_suggestions`, `ask_documents`                                                                |
 | Share bundles     | `list_share_link_bundles`, `get_share_link_bundle`, `create_share_link_bundle`, `rebuild_share_link_bundle`   |
 | Task management   | `run_task`, `get_task_summary`, `get_task_status_counts`, `get_active_tasks`                                  |
 
@@ -265,7 +265,7 @@ Paperless-ngx 3.6 adds zone OCR: an OCR template reads fixed regions ("zones") o
 
 ## Limiting tools
 
-Every tool carries MCP annotations (`readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint`) so clients can tell reads from writes, ask for confirmation before destructive calls, and flag tools that reach beyond Paperless: `upload_from_url`, `email_document`, `email_documents`, `process_mail_account`, `test_mail_account`, `get_remote_version`, `get_release_notes`, `get_document_ai_suggestions`, `run_task` (its `llm_index` task sends content to the configured LLM), `run_workflow` (a workflow can send emails and webhooks or query an AI service), and the semantic-search tools that call the embedding provider.
+Every tool carries MCP annotations (`readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint`) so clients can tell reads from writes, ask for confirmation before destructive calls, and flag tools that reach beyond Paperless: `upload_from_url`, `email_document`, `email_documents`, `process_mail_account`, `test_mail_account`, `get_remote_version`, `get_release_notes`, `get_document_ai_suggestions`, `ask_documents`, `run_task` (its `llm_index` task sends content to the configured LLM), `run_workflow` (a workflow can send emails and webhooks or query an AI service), and the semantic-search tools that call the embedding provider.
 
 All tools are registered by default. To save model context or lock the server down:
 

@@ -62,6 +62,7 @@ const TABLE: &[(&str, bool, bool, bool, bool)] = &[
     ("monthly_summary", true, false, true, false),
     ("yearly_document_check", true, false, true, false),
     ("upload_from_url", false, false, false, true),
+    ("ask_documents", true, false, true, true),
     ("list_users", true, false, true, false),
     ("get_user", true, false, true, false),
     ("create_user", false, false, false, false),

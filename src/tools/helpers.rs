@@ -2,6 +2,11 @@ use crate::download::{download_url, DownloadOptions};
 use crate::prelude::*;
 use futures_util::FutureExt;
 use std::collections::HashMap;
+use std::time::Duration;
+
+const CHAT_METADATA: &str = "\n\n__PAPERLESS_CHAT_METADATA__";
+const CHAT_ERROR: &str = "Sorry, something went wrong while generating a response.";
+const CHAT_TIMEOUT: Duration = Duration::from_secs(300);
 
 type Group = (String, Map<String, Value>, Vec<Value>, usize);
 
@@ -49,6 +54,24 @@ fn disposition_filename(header: &str) -> Option<String> {
         from += found + 1;
     }
     None
+}
+
+fn parse_chat(text: &str) -> Result<Value> {
+    let (answer, metadata) = match text.rsplit_once(CHAT_METADATA) {
+        Some((answer, metadata)) => (answer, js::parse(metadata).ok()),
+        None => (text, None),
+    };
+    let answer = answer.trim();
+    if metadata.is_none() && answer.ends_with(CHAT_ERROR) {
+        return Err(Error::new(
+            "Paperless could not generate an answer. Check its AI settings and logs.",
+        ));
+    }
+    let references = metadata
+        .and_then(|m| m.get("references").cloned())
+        .filter(Value::is_array)
+        .unwrap_or_else(|| json!([]));
+    Ok(json!({"answer": answer, "references": references}))
 }
 
 pub fn register(r: &mut Registry) {
@@ -411,5 +434,39 @@ pub fn register(r: &mut Registry) {
                 Ok(v) => v,
                 Err(_) => json!({"status": "accepted", "task": location, "filename": filename, "source_url": url}),
             })) },
+    );
+
+    r.tool(
+        "ask_documents",
+        r#"Ask a question in natural language and get an answer from Paperless's own AI chat, which searches its index of document contents by meaning. Returns the answer and the documents it was drawn from (id, title). The answer is based on only a few matching passages, so open the referenced documents with get_document to verify it, and use list_documents or search_documents for complete lists or counts. Can take minutes. Requires Paperless-ngx 3.0+ with AI enabled and the LLM index built."#,
+        object(vec![
+            ("question", string().min(1).max(4000).describe(r#"Question to answer from the documents"#)),
+            ("document_id", number().optional().describe(r#"Only use this document (default: all documents you can view)"#)),
+        ]),
+        |ctx, a| async move {
+            let mut body = json!({"q": a.req("question")});
+            if let Some(id) = a.get("document_id") {
+                body["document_id"] = id.clone();
+            }
+            let chat = async {
+                let res = ctx
+                    .client
+                    .download("/api/documents/chat/", Init::new().method("POST").json(&body))
+                    .await?;
+                let (ok, status, reason) = (res.ok(), res.status(), res.status_text());
+                let text = res.text().await?;
+                if !ok {
+                    return Err(Error::new(format!("{status} {reason}: {text}")));
+                }
+                parse_chat(&text)
+            };
+            match tokio::time::timeout(CHAT_TIMEOUT, chat).await {
+                Ok(answer) => Ok(ok(answer?)),
+                Err(_) => Err(Error::new(format!(
+                    "Paperless did not finish answering within {} seconds",
+                    CHAT_TIMEOUT.as_secs()
+                ))),
+            }
+        },
     );
 }

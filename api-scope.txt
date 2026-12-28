@@ -28,7 +28,6 @@ GET /api/config/{id}/
 GET /api/processed_mail/{id}/
 POST /api/processed_mail/bulk_delete/
 GET /api/tasks/{id}/
-POST /api/documents/chat/
 POST /api/ui_settings/
 GET /api/workflow_actions/
 GET /api/workflow_actions/{id}/
